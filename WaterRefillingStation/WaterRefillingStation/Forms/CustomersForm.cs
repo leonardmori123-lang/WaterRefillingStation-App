@@ -69,7 +69,29 @@ namespace WaterRefillingStation.Forms
                 txtAddress.Focus();
                 return false;
             }
+
+            // Same name and same contact number as another active customer is a duplicate.
+            long duplicates = Convert.ToInt64(Db.Scalar(
+                "SELECT COUNT(*) FROM Customers WHERE IsActive = 1 AND CustomerID <> @id " +
+                "AND FullName = @name COLLATE NOCASE " +
+                "AND REPLACE(REPLACE(REPLACE(REPLACE(IFNULL(Contact, ''), ' ', ''), '-', ''), '(', ''), ')', '') = @contact",
+                ("@id", selectedCustomerId),
+                ("@name", txtFullName.Text.Trim()),
+                ("@contact", NormalizeContact(txtContact.Text))));
+            if (duplicates > 0)
+            {
+                Warn("A customer with the same name and contact number already exists.");
+                txtFullName.Focus();
+                return false;
+            }
+
             return true;
+        }
+
+        // Spaces, dashes, and brackets are ignored, so 0917 000 1111 and 09170001111 count as the same number.
+        private static string NormalizeContact(string contact)
+        {
+            return contact.Replace(" ", "").Replace("-", "").Replace("(", "").Replace(")", "");
         }
 
         private static void Warn(string message)
@@ -117,6 +139,19 @@ namespace WaterRefillingStation.Forms
         private void btnDelete_Click(object sender, EventArgs e)
         {
             if (selectedCustomerId == 0) return;
+
+            long pending = Convert.ToInt64(Db.Scalar(
+                "SELECT COUNT(*) FROM Deliveries WHERE CustomerID = @id AND Status = 'Pending'",
+                ("@id", selectedCustomerId)));
+            if (pending > 0)
+            {
+                MessageBox.Show(
+                    "This customer still has " + pending + " pending " +
+                    (pending == 1 ? "delivery" : "deliveries") + ", so they cannot be deleted.\n\n" +
+                    "Mark the deliveries as delivered, or delete them, first.",
+                    "Customers", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
 
             DialogResult confirm = MessageBox.Show(
                 "Delete this customer?", "Customers",
