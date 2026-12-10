@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS Customers (
 );
 
 -- Status flow: Pending -> Delivered.
--- TotalAmount is computed by the app: GallonsRefilled * PricePerGallon.
+-- TotalAmount is computed by the app: GallonsRefilled * PricePerGallon + DeliveryItems.
 CREATE TABLE IF NOT EXISTS Deliveries (
     DeliveryID        INTEGER PRIMARY KEY AUTOINCREMENT,
     CustomerID        INTEGER NOT NULL,
@@ -61,13 +61,28 @@ CREATE TABLE IF NOT EXISTS Supplies (
     Unit          TEXT,
     CurrentStock  INTEGER NOT NULL DEFAULT 0 CHECK (CurrentStock >= 0),
     MinimumStock  INTEGER NOT NULL DEFAULT 10 CHECK (MinimumStock >= 0),
+    Price         REAL    NOT NULL DEFAULT 0 CHECK (Price >= 0),
+    IsActive      INTEGER NOT NULL DEFAULT 1 CHECK (IsActive IN (0, 1)),
     UpdatedAt     TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+-- Supply items ordered as part of a delivery.
+CREATE TABLE IF NOT EXISTS DeliveryItems (
+    DeliveryItemID INTEGER PRIMARY KEY AUTOINCREMENT,
+    DeliveryID     INTEGER NOT NULL,
+    SupplyID       INTEGER NOT NULL,
+    Quantity       INTEGER NOT NULL CHECK (Quantity > 0),
+    UnitPrice      REAL    NOT NULL CHECK (UnitPrice >= 0),
+    UNIQUE (DeliveryID, SupplyID),
+    FOREIGN KEY (DeliveryID) REFERENCES Deliveries (DeliveryID) ON DELETE CASCADE,
+    FOREIGN KEY (SupplyID)   REFERENCES Supplies (SupplyID)     ON DELETE RESTRICT
 );
 
 CREATE INDEX IF NOT EXISTS idx_deliveries_customer ON Deliveries (CustomerID);
 CREATE INDEX IF NOT EXISTS idx_deliveries_date     ON Deliveries (DeliveryDate);
 CREATE INDEX IF NOT EXISTS idx_deliveries_status   ON Deliveries (Status);
 CREATE INDEX IF NOT EXISTS idx_payments_delivery   ON Payments (DeliveryID);
+CREATE INDEX IF NOT EXISTS idx_deliveryitems_supply ON DeliveryItems (SupplyID);
 
 -- One row per delivery with amount paid, balance, and Paid/Unpaid.
 CREATE VIEW IF NOT EXISTS vw_DeliveryBalance AS
@@ -110,10 +125,11 @@ FROM Customers c
 LEFT JOIN vw_DeliveryBalance b ON b.CustomerID = c.CustomerID
 GROUP BY c.CustomerID, c.FullName, c.Contact;
 
--- Supplies at or below their minimum level (low-stock warning).
-CREATE VIEW IF NOT EXISTS vw_LowStock AS
+-- Active supplies at or below their minimum level (low-stock warning).
+DROP VIEW IF EXISTS vw_LowStock;
+CREATE VIEW vw_LowStock AS
 SELECT SupplyID, ItemName, Unit, CurrentStock, MinimumStock
 FROM Supplies
-WHERE CurrentStock <= MinimumStock;
+WHERE CurrentStock <= MinimumStock AND IsActive = 1;
 
 PRAGMA user_version = 1;

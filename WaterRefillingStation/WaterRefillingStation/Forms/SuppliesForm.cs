@@ -11,6 +11,7 @@ namespace WaterRefillingStation.Forms
 
         // 0 = no supply selected (adding a new one)
         private int selectedSupplyId = 0;
+        private bool selectedIsActive = true;
 
         public SuppliesForm()
         {
@@ -28,18 +29,27 @@ namespace WaterRefillingStation.Forms
             string like = "%" + txtSearch.Text.Trim() + "%";
 
             dgvSupplies.DataSource = Db.Query(
-                "SELECT SupplyID, ItemName, Unit, CurrentStock, MinimumStock, " +
-                "CASE WHEN CurrentStock <= MinimumStock THEN 'Low' ELSE 'OK' END AS Status " +
+                "SELECT SupplyID, ItemName, Unit, Price, CurrentStock, MinimumStock, IsActive, " +
+                "CASE " +
+                "    WHEN IsActive = 0 THEN 'Hidden' " +
+                "    WHEN CurrentStock <= MinimumStock THEN 'Low' " +
+                "    ELSE 'OK' " +
+                "END AS Status " +
                 "FROM Supplies " +
-                "WHERE (ItemName LIKE @s OR Unit LIKE @s) " +
-                "AND (@lowOnly = 0 OR CurrentStock <= MinimumStock) " +
+                "WHERE (ItemName LIKE @s OR IFNULL(Unit, '') LIKE @s) " +
+                "AND (@showHidden = 1 OR IsActive = 1) " +
+                "AND (@lowOnly = 0 OR (IsActive = 1 AND CurrentStock <= MinimumStock)) " +
                 "ORDER BY ItemName",
-                ("@s", like), ("@lowOnly", chkLowOnly.Checked ? 1 : 0));
+                ("@s", like),
+                ("@showHidden", chkShowHidden.Checked ? 1 : 0),
+                ("@lowOnly", chkLowOnly.Checked ? 1 : 0));
 
             if (!dgvSupplies.Columns.Contains("SupplyID")) return;
 
             dgvSupplies.Columns["SupplyID"].Visible = false;
+            dgvSupplies.Columns["IsActive"].Visible = false;
             dgvSupplies.Columns["ItemName"].HeaderText = "Item";
+            dgvSupplies.Columns["Price"].DefaultCellStyle.Format = "N2";
             dgvSupplies.Columns["CurrentStock"].HeaderText = "In Stock";
             dgvSupplies.Columns["MinimumStock"].HeaderText = "Minimum";
         }
@@ -47,20 +57,24 @@ namespace WaterRefillingStation.Forms
         private void ResetForm()
         {
             selectedSupplyId = 0;
+            selectedIsActive = true;
             txtItemName.Clear();
             txtUnit.Clear();
+            nudPrice.Value = 0;
             nudCurrentStock.Value = 0;
             nudMinimumStock.Value = DefaultMinimumStock;
             dgvSupplies.ClearSelection();
-            SetEditMode(false);
+            SetEditMode(false, true);
         }
 
-        // Save is for new supplies. Update and Delete are for a selected supply.
-        private void SetEditMode(bool editing)
+        // Save is for new supplies. Update, Delete, and Hide/Show are for a selected supply.
+        private void SetEditMode(bool editing, bool isActive)
         {
             btnSave.Enabled = !editing;
             btnUpdate.Enabled = editing;
             btnDelete.Enabled = editing;
+            btnToggleHide.Enabled = editing;
+            btnToggleHide.Text = isActive ? "Hide" : "Show";
         }
 
         private bool ValidateInput()
@@ -72,12 +86,15 @@ namespace WaterRefillingStation.Forms
                 return false;
             }
 
-            long taken = Convert.ToInt64(Db.Scalar(
-                "SELECT COUNT(*) FROM Supplies WHERE ItemName = @name COLLATE NOCASE AND SupplyID <> @id",
-                ("@name", txtItemName.Text.Trim()), ("@id", selectedSupplyId)));
-            if (taken > 0)
+            object existingActive = Db.Scalar(
+                "SELECT IsActive FROM Supplies WHERE ItemName = @name COLLATE NOCASE AND SupplyID <> @id",
+                ("@name", txtItemName.Text.Trim()), ("@id", selectedSupplyId));
+            if (existingActive != null)
             {
-                Warn("That item already exists.");
+                bool hidden = Convert.ToInt32(existingActive) == 0;
+                Warn(hidden
+                    ? "That item already exists. Tick 'Show hidden' to find it."
+                    : "That item already exists.");
                 txtItemName.Focus();
                 return false;
             }
@@ -101,10 +118,11 @@ namespace WaterRefillingStation.Forms
             if (!ValidateInput()) return;
 
             Db.Execute(
-                "INSERT INTO Supplies (ItemName, Unit, CurrentStock, MinimumStock) " +
-                "VALUES (@name, @unit, @stock, @minimum)",
+                "INSERT INTO Supplies (ItemName, Unit, Price, CurrentStock, MinimumStock) " +
+                "VALUES (@name, @unit, @price, @stock, @minimum)",
                 ("@name", txtItemName.Text.Trim()),
                 ("@unit", NullIfEmpty(txtUnit.Text)),
+                ("@price", (double)nudPrice.Value),
                 ("@stock", (int)nudCurrentStock.Value),
                 ("@minimum", (int)nudMinimumStock.Value));
 
@@ -118,10 +136,11 @@ namespace WaterRefillingStation.Forms
             if (selectedSupplyId == 0 || !ValidateInput()) return;
 
             Db.Execute(
-                "UPDATE Supplies SET ItemName = @name, Unit = @unit, CurrentStock = @stock, " +
+                "UPDATE Supplies SET ItemName = @name, Unit = @unit, Price = @price, CurrentStock = @stock, " +
                 "MinimumStock = @minimum, UpdatedAt = datetime('now', 'localtime') WHERE SupplyID = @id",
                 ("@name", txtItemName.Text.Trim()),
                 ("@unit", NullIfEmpty(txtUnit.Text)),
+                ("@price", (double)nudPrice.Value),
                 ("@stock", (int)nudCurrentStock.Value),
                 ("@minimum", (int)nudMinimumStock.Value),
                 ("@id", selectedSupplyId));
@@ -134,12 +153,37 @@ namespace WaterRefillingStation.Forms
         {
             if (selectedSupplyId == 0) return;
 
+            long usedCount = Convert.ToInt64(Db.Scalar(
+                "SELECT COUNT(*) FROM DeliveryItems WHERE SupplyID = @id",
+                ("@id", selectedSupplyId)));
+            if (usedCount > 0)
+            {
+                Warn("This item is used in " + usedCount + " " +
+                    (usedCount == 1 ? "delivery" : "deliveries") +
+                    ", so it cannot be deleted. You can hide it instead.");
+                return;
+            }
+
             DialogResult confirm = MessageBox.Show(
                 "Delete this supply item?", "Supplies",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (confirm != DialogResult.Yes) return;
 
             Db.Execute("DELETE FROM Supplies WHERE SupplyID = @id", ("@id", selectedSupplyId));
+
+            LoadSupplies();
+            ResetForm();
+        }
+
+        private void btnToggleHide_Click(object sender, EventArgs e)
+        {
+            if (selectedSupplyId == 0) return;
+
+            int nextActive = selectedIsActive ? 0 : 1;
+            Db.Execute(
+                "UPDATE Supplies SET IsActive = @active, UpdatedAt = datetime('now', 'localtime') WHERE SupplyID = @id",
+                ("@active", nextActive),
+                ("@id", selectedSupplyId));
 
             LoadSupplies();
             ResetForm();
@@ -157,12 +201,18 @@ namespace WaterRefillingStation.Forms
             ResetForm();
         }
 
-        // Low-stock items are shown in red.
+        // Low-stock items are shown in red; hidden items are shown in grey.
         private void dgvSupplies_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
         {
             if (e.RowIndex < 0 || !dgvSupplies.Columns.Contains("Status")) return;
 
-            if (Convert.ToString(dgvSupplies.Rows[e.RowIndex].Cells["Status"].Value) == "Low")
+            string status = Convert.ToString(dgvSupplies.Rows[e.RowIndex].Cells["Status"].Value);
+            if (status == "Hidden")
+            {
+                e.CellStyle.ForeColor = SystemColors.GrayText;
+                e.CellStyle.BackColor = Color.WhiteSmoke;
+            }
+            else if (status == "Low")
             {
                 e.CellStyle.ForeColor = Color.DarkRed;
                 e.CellStyle.BackColor = Color.MistyRose;
@@ -175,11 +225,13 @@ namespace WaterRefillingStation.Forms
 
             DataGridViewRow row = dgvSupplies.Rows[e.RowIndex];
             selectedSupplyId = Convert.ToInt32(row.Cells["SupplyID"].Value);
+            selectedIsActive = Convert.ToInt32(row.Cells["IsActive"].Value) == 1;
             txtItemName.Text = Convert.ToString(row.Cells["ItemName"].Value);
             txtUnit.Text = Convert.ToString(row.Cells["Unit"].Value);
+            nudPrice.Value = Convert.ToDecimal(row.Cells["Price"].Value);
             nudCurrentStock.Value = Convert.ToDecimal(row.Cells["CurrentStock"].Value);
             nudMinimumStock.Value = Convert.ToDecimal(row.Cells["MinimumStock"].Value);
-            SetEditMode(true);
+            SetEditMode(true, selectedIsActive);
         }
     }
 }

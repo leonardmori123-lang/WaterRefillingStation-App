@@ -135,21 +135,29 @@ namespace WaterRefillingStation.Forms
 
                 case RepStock:
                     return Db.Query(
-                        "SELECT ItemName AS \"Item\", Unit AS \"Unit\", CurrentStock AS \"In Stock\", " +
-                        "MinimumStock AS \"Minimum\", " +
-                        "CASE WHEN CurrentStock <= MinimumStock THEN 'Low' ELSE 'OK' END AS \"Status\" " +
+                        "SELECT ItemName AS \"Item\", Unit AS \"Unit\", Price AS \"Price\", " +
+                        "CurrentStock AS \"In Stock\", MinimumStock AS \"Minimum\", " +
+                        "CASE " +
+                        "    WHEN IsActive = 0 THEN 'Hidden' " +
+                        "    WHEN CurrentStock <= MinimumStock THEN 'Low' " +
+                        "    ELSE 'OK' " +
+                        "END AS \"Status\" " +
                         "FROM Supplies ORDER BY ItemName");
 
                 default: // RepDeliveries
                     return Db.Query(
-                        "SELECT DeliveryDate AS \"Date\", CustomerName AS \"Customer\", " +
-                        "GallonsRefilled AS \"Refilled\", GallonsDelivered AS \"Delivered\", " +
-                        "PricePerGallon AS \"Price\", TotalAmount AS \"Total\", " +
-                        "ROUND(TotalAmount - Balance, 2) AS \"Paid\", Balance AS \"Balance\", " +
-                        "Status AS \"Status\", PaymentStatus AS \"Payment\" " +
-                        "FROM vw_DeliveryBalance " +
-                        "WHERE DeliveryDate BETWEEN @from AND @to " +
-                        "ORDER BY DeliveryDate, DeliveryID",
+                        "SELECT b.DeliveryDate AS \"Date\", b.CustomerName AS \"Customer\", " +
+                        "b.GallonsRefilled AS \"Refilled\", b.GallonsDelivered AS \"Delivered\", " +
+                        "b.PricePerGallon AS \"Price\", " +
+                        "(SELECT group_concat(s.ItemName || ' x' || di.Quantity, ', ') " +
+                        " FROM DeliveryItems di JOIN Supplies s ON s.SupplyID = di.SupplyID " +
+                        " WHERE di.DeliveryID = b.DeliveryID) AS \"Items\", " +
+                        "b.TotalAmount AS \"Total\", " +
+                        "ROUND(b.TotalAmount - b.Balance, 2) AS \"Paid\", b.Balance AS \"Balance\", " +
+                        "b.Status AS \"Status\", b.PaymentStatus AS \"Payment\" " +
+                        "FROM vw_DeliveryBalance b " +
+                        "WHERE b.DeliveryDate BETWEEN @from AND @to " +
+                        "ORDER BY b.DeliveryDate, b.DeliveryID",
                         ("@from", from), ("@to", to));
             }
         }
@@ -232,13 +240,19 @@ namespace WaterRefillingStation.Forms
             }
         }
 
-        // Low-stock items are shown in red, like on the Supplies screen.
+        // Low-stock items are shown in red; hidden items are shown in grey.
         private void dgvReport_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
         {
             if (e.RowIndex < 0 || !dgvReport.Columns.Contains("In Stock") ||
                 !dgvReport.Columns.Contains("Status")) return;
 
-            if (Convert.ToString(dgvReport.Rows[e.RowIndex].Cells["Status"].Value) == "Low")
+            string status = Convert.ToString(dgvReport.Rows[e.RowIndex].Cells["Status"].Value);
+            if (status == "Hidden")
+            {
+                e.CellStyle.ForeColor = SystemColors.GrayText;
+                e.CellStyle.BackColor = Color.WhiteSmoke;
+            }
+            else if (status == "Low")
             {
                 e.CellStyle.ForeColor = Color.DarkRed;
                 e.CellStyle.BackColor = Color.MistyRose;
