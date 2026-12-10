@@ -96,6 +96,7 @@ namespace WaterRefillingStation.Forms
             dgvDeliveries.Columns["GallonsDelivered"].HeaderText = "Delivered";
             dgvDeliveries.Columns["PricePerGallon"].HeaderText = "Price";
             dgvDeliveries.Columns["PricePerGallon"].DefaultCellStyle.Format = "N2";
+            dgvDeliveries.Columns["Items"].FillWeight = 250;
             dgvDeliveries.Columns["TotalAmount"].HeaderText = "Total";
             dgvDeliveries.Columns["TotalAmount"].DefaultCellStyle.Format = "N2";
             dgvDeliveries.Columns["PaymentStatus"].HeaderText = "Payment";
@@ -139,6 +140,7 @@ namespace WaterRefillingStation.Forms
             dgvDeliveryItems.Columns["Subtotal"].HeaderText = "Subtotal";
             dgvDeliveryItems.Columns["Subtotal"].DefaultCellStyle.Format = "N2";
             dgvDeliveryItems.Columns["Subtotal"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+            dgvDeliveryItems.ClearSelection();
         }
 
         // Save is for new deliveries. Update, Delete, and Mark as Delivered are for a selected one.
@@ -313,9 +315,9 @@ namespace WaterRefillingStation.Forms
 
         private void btnRemoveItem_Click(object sender, EventArgs e)
         {
-            if (dgvDeliveryItems.CurrentRow == null) return;
+            if (dgvDeliveryItems.SelectedRows.Count == 0) return;
 
-            int index = dgvDeliveryItems.CurrentRow.Index;
+            int index = dgvDeliveryItems.SelectedRows[0].Index;
             if (index < 0 || index >= currentItems.Count) return;
 
             currentItems.RemoveAt(index);
@@ -461,10 +463,31 @@ namespace WaterRefillingStation.Forms
             ResetForm();
         }
 
+        private bool HasUnsavedItemChanges()
+        {
+            if (currentItems.Count != savedItemQuantities.Count)
+                return true;
+
+            foreach (DeliveryItemLine line in currentItems)
+            {
+                if (!savedItemQuantities.TryGetValue(line.SupplyId, out int savedQty) ||
+                    line.Quantity != savedQty)
+                    return true;
+            }
+
+            return false;
+        }
+
         // Sets the delivery date to today. If no delivered count was entered, uses the refilled count.
         private void btnMarkDelivered_Click(object sender, EventArgs e)
         {
             if (selectedDeliveryId == 0) return;
+
+            if (HasUnsavedItemChanges())
+            {
+                Warn("You have unsaved changes to the item list. Please click Update first.");
+                return;
+            }
 
             Db.Execute(
                 "UPDATE Deliveries SET Status = 'Delivered', DeliveryDate = @today, " +
