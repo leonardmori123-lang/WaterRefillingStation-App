@@ -41,10 +41,21 @@
             this.lblSearch = new System.Windows.Forms.Label();
             this.txtSearch = new System.Windows.Forms.TextBox();
             this.dgvDeliveries = new System.Windows.Forms.DataGridView();
+            this.grpItems = new System.Windows.Forms.GroupBox();
+            this.lblSupplyItem = new System.Windows.Forms.Label();
+            this.cboSupplyItem = new System.Windows.Forms.ComboBox();
+            this.lblSupplyQty = new System.Windows.Forms.Label();
+            this.nudSupplyQty = new System.Windows.Forms.NumericUpDown();
+            this.btnAddItem = new System.Windows.Forms.Button();
+            this.btnRemoveItem = new System.Windows.Forms.Button();
+            this.dgvDeliveryItems = new System.Windows.Forms.DataGridView();
             ((System.ComponentModel.ISupportInitialize)(this.nudGallonsRefilled)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.nudGallonsDelivered)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.nudPrice)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.dgvDeliveries)).BeginInit();
+            this.grpItems.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.nudSupplyQty)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.dgvDeliveryItems)).BeginInit();
             this.SuspendLayout();
             // 
             // lblTitle
@@ -280,7 +291,7 @@
             | System.Windows.Forms.AnchorStyles.Right)));
             this.txtSearch.Location = new System.Drawing.Point(470, 85);
             this.txtSearch.Name = "txtSearch";
-            this.txtSearch.Size = new System.Drawing.Size(510, 20);
+            this.txtSearch.Size = new System.Drawing.Size(530, 20);
             this.txtSearch.TabIndex = 22;
             this.txtSearch.TextChanged += new System.EventHandler(this.FilterChanged);
             // 
@@ -299,15 +310,127 @@
             this.dgvDeliveries.ReadOnly = true;
             this.dgvDeliveries.RowHeadersVisible = false;
             this.dgvDeliveries.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            this.dgvDeliveries.Size = new System.Drawing.Size(650, 460);
+            this.dgvDeliveries.Size = new System.Drawing.Size(670, 270);
             this.dgvDeliveries.TabIndex = 23;
             this.dgvDeliveries.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvDeliveries_CellClick);
+            // 
+            // grpItems
+            // 
+            this.grpItems.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.grpItems.Controls.Add(this.dgvDeliveryItems);
+            this.grpItems.Controls.Add(this.btnRemoveItem);
+            this.grpItems.Controls.Add(this.btnAddItem);
+            this.grpItems.Controls.Add(this.nudSupplyQty);
+            this.grpItems.Controls.Add(this.lblSupplyQty);
+            this.grpItems.Controls.Add(this.cboSupplyItem);
+            this.grpItems.Controls.Add(this.lblSupplyItem);
+            this.grpItems.Location = new System.Drawing.Point(330, 400);
+            this.grpItems.Name = "grpItems";
+            this.grpItems.Size = new System.Drawing.Size(670, 220);
+            this.grpItems.TabIndex = 24;
+            this.grpItems.TabStop = false;
+            this.grpItems.Text = "Items for this delivery";
+            // 
+            // lblSupplyItem
+            // 
+            this.lblSupplyItem.AutoSize = true;
+            this.lblSupplyItem.Location = new System.Drawing.Point(12, 22);
+            this.lblSupplyItem.Name = "lblSupplyItem";
+            this.lblSupplyItem.Size = new System.Drawing.Size(27, 13);
+            this.lblSupplyItem.TabIndex = 0;
+            this.lblSupplyItem.Text = "Item";
+            // 
+            // cboSupplyItem
+            // 
+            this.cboSupplyItem.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.cboSupplyItem.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboSupplyItem.FormattingEnabled = true;
+            this.cboSupplyItem.Location = new System.Drawing.Point(12, 40);
+            this.cboSupplyItem.Name = "cboSupplyItem";
+            this.cboSupplyItem.Size = new System.Drawing.Size(290, 21);
+            this.cboSupplyItem.TabIndex = 1;
+            // 
+            // lblSupplyQty
+            // 
+            this.lblSupplyQty.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.lblSupplyQty.AutoSize = true;
+            this.lblSupplyQty.Location = new System.Drawing.Point(312, 22);
+            this.lblSupplyQty.Name = "lblSupplyQty";
+            this.lblSupplyQty.Size = new System.Drawing.Size(23, 13);
+            this.lblSupplyQty.TabIndex = 2;
+            this.lblSupplyQty.Text = "Qty";
+            // 
+            // nudSupplyQty
+            // 
+            this.nudSupplyQty.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.nudSupplyQty.Location = new System.Drawing.Point(312, 40);
+            this.nudSupplyQty.Maximum = new decimal(new int[] {
+            99999,
+            0,
+            0,
+            0});
+            this.nudSupplyQty.Minimum = new decimal(new int[] {
+            1,
+            0,
+            0,
+            0});
+            this.nudSupplyQty.Name = "nudSupplyQty";
+            this.nudSupplyQty.Size = new System.Drawing.Size(70, 20);
+            this.nudSupplyQty.TabIndex = 3;
+            this.nudSupplyQty.Value = new decimal(new int[] {
+            1,
+            0,
+            0,
+            0});
+            // 
+            // btnAddItem
+            // 
+            this.btnAddItem.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.btnAddItem.Location = new System.Drawing.Point(392, 37);
+            this.btnAddItem.Name = "btnAddItem";
+            this.btnAddItem.Size = new System.Drawing.Size(125, 26);
+            this.btnAddItem.TabIndex = 4;
+            this.btnAddItem.Text = "Add";
+            this.btnAddItem.UseVisualStyleBackColor = true;
+            this.btnAddItem.Click += new System.EventHandler(this.btnAddItem_Click);
+            // 
+            // btnRemoveItem
+            // 
+            this.btnRemoveItem.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.btnRemoveItem.Location = new System.Drawing.Point(527, 37);
+            this.btnRemoveItem.Name = "btnRemoveItem";
+            this.btnRemoveItem.Size = new System.Drawing.Size(125, 26);
+            this.btnRemoveItem.TabIndex = 5;
+            this.btnRemoveItem.Text = "Remove";
+            this.btnRemoveItem.UseVisualStyleBackColor = true;
+            this.btnRemoveItem.Click += new System.EventHandler(this.btnRemoveItem_Click);
+            // 
+            // dgvDeliveryItems
+            // 
+            this.dgvDeliveryItems.AllowUserToAddRows = false;
+            this.dgvDeliveryItems.AllowUserToDeleteRows = false;
+            this.dgvDeliveryItems.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom)
+            | System.Windows.Forms.AnchorStyles.Left)
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.dgvDeliveryItems.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
+            this.dgvDeliveryItems.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            this.dgvDeliveryItems.Location = new System.Drawing.Point(12, 72);
+            this.dgvDeliveryItems.MultiSelect = false;
+            this.dgvDeliveryItems.Name = "dgvDeliveryItems";
+            this.dgvDeliveryItems.ReadOnly = true;
+            this.dgvDeliveryItems.RowHeadersVisible = false;
+            this.dgvDeliveryItems.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
+            this.dgvDeliveryItems.Size = new System.Drawing.Size(640, 136);
+            this.dgvDeliveryItems.TabIndex = 6;
             // 
             // DeliveriesForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(1000, 600);
+            this.ClientSize = new System.Drawing.Size(1020, 640);
+            this.Controls.Add(this.grpItems);
             this.Controls.Add(this.dgvDeliveries);
             this.Controls.Add(this.txtSearch);
             this.Controls.Add(this.lblSearch);
@@ -332,7 +455,7 @@
             this.Controls.Add(this.cboCustomer);
             this.Controls.Add(this.lblCustomer);
             this.Controls.Add(this.lblTitle);
-            this.MinimumSize = new System.Drawing.Size(900, 520);
+            this.MinimumSize = new System.Drawing.Size(960, 560);
             this.Name = "DeliveriesForm";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "Deliveries";
@@ -341,6 +464,10 @@
             ((System.ComponentModel.ISupportInitialize)(this.nudGallonsDelivered)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.nudPrice)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.dgvDeliveries)).EndInit();
+            this.grpItems.ResumeLayout(false);
+            this.grpItems.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.nudSupplyQty)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.dgvDeliveryItems)).EndInit();
             this.ResumeLayout(false);
             this.PerformLayout();
 
@@ -372,5 +499,13 @@
         private System.Windows.Forms.Label lblSearch;
         private System.Windows.Forms.TextBox txtSearch;
         private System.Windows.Forms.DataGridView dgvDeliveries;
+        private System.Windows.Forms.GroupBox grpItems;
+        private System.Windows.Forms.Label lblSupplyItem;
+        private System.Windows.Forms.ComboBox cboSupplyItem;
+        private System.Windows.Forms.Label lblSupplyQty;
+        private System.Windows.Forms.NumericUpDown nudSupplyQty;
+        private System.Windows.Forms.Button btnAddItem;
+        private System.Windows.Forms.Button btnRemoveItem;
+        private System.Windows.Forms.DataGridView dgvDeliveryItems;
     }
 }
