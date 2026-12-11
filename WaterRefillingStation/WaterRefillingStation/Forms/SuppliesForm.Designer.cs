@@ -100,7 +100,7 @@
             // 
             this.nudCurrentStock.Location = new System.Drawing.Point(20, 195);
             this.nudCurrentStock.Maximum = new decimal(new int[] {
-            9999999,
+            99999,
             0,
             0,
             0});
