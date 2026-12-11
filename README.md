@@ -8,10 +8,8 @@ which reduce stock), payments, supplies with low-stock warnings, reports with CS
 
 **Good to know:**
 
-- A customer cannot be deleted while any of their deliveries is still pending or has an unpaid balance. After every
-  delivery is delivered and fully paid, the customer can be deleted. A customer with delivery records is hidden, not
-  erased, so their history is kept. Adding the same name and contact number again brings them back.
-- Reports count only delivered orders as sales. Pending orders are listed but not added to the totals.
+- A customer cannot be deleted while any of their deliveries is still pending. A customer who has delivery records is
+  hidden, not erased, so their history is kept.
 - Data is stored on the computer where the app is installed, separately for each Windows user.
 
 ## Download
@@ -34,4 +32,4 @@ SQLite, and Inno Setup (`Installer/setup.iss`).
 
 ## Team
 
-Leonard D. Mori, Louise Xavier Lauronillia, and Nas Villamor.
+Leonard D. Mori, Louise Xavier Lauronillia, and Naz Villamor.
