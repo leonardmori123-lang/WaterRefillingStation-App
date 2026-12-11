@@ -3,7 +3,7 @@
 ; Put this file in the Installer folder at the root of the App repo.
 
 #define MyAppName "Water Refilling Station"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.1.0"
 #define MyAppExeName "WaterRefillingStation.exe"
 #define BuildDir "..\WaterRefillingStation\WaterRefillingStation\bin\Release"
 
@@ -19,6 +19,7 @@ OutputBaseFilename=WaterRefillingStation-Setup-{#MyAppVersion}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=..\WaterRefillingStation\WaterRefillingStation\app.ico
 ; Installs for the current user without an admin prompt. The wizard offers "all users" as an option.
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
