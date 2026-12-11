@@ -1,4 +1,5 @@
 ﻿using System;
+using System.IO;
 using System.Windows.Forms;
 using WaterRefillingStation.Database;
 using WaterRefillingStation.Forms;
@@ -24,6 +25,12 @@ namespace WaterRefillingStation
                 }
                 Environment.Exit(0);
             }
+
+            // Must run before any window is created. A mistake or a locked database then shows a
+            // message and the app keeps running, instead of the raw .NET crash window.
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            Application.ThreadException += (s, e) => ReportUnexpectedError(e.Exception);
+            AppDomain.CurrentDomain.UnhandledException += (s, e) => ReportUnexpectedError(e.ExceptionObject as Exception);
 
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
@@ -55,6 +62,29 @@ namespace WaterRefillingStation
                 // Logout calls Session.End(), so the login screen shows again.
                 if (Session.IsLoggedIn) return;
             }
+        }
+
+        private static void ReportUnexpectedError(Exception ex)
+        {
+            string detail = ex == null ? "Unknown error." : ex.Message;
+
+            try
+            {
+                string logPath = Path.Combine(Path.GetDirectoryName(Db.DbPath), "error.log");
+                File.AppendAllText(logPath,
+                    DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + Environment.NewLine +
+                    (ex == null ? "Unknown error." : ex.ToString()) + Environment.NewLine + Environment.NewLine);
+            }
+            catch
+            {
+                // Logging must never cause a second error.
+            }
+
+            MessageBox.Show(
+                "An unexpected error happened:\n\n" + detail +
+                "\n\nThe last action may not have been saved. Please check your records and try again. " +
+                "Details were written to error.log in the WaterRefillingStation folder.",
+                "Water Refilling Station", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 }

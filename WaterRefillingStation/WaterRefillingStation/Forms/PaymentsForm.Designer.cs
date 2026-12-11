@@ -138,7 +138,7 @@
             this.nudAmountPaid.DecimalPlaces = 2;
             this.nudAmountPaid.Location = new System.Drawing.Point(20, 305);
             this.nudAmountPaid.Maximum = new decimal(new int[] {
-            999999,
+            999999999,
             0,
             0,
             0});

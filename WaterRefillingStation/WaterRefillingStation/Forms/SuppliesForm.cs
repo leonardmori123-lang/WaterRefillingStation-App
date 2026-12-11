@@ -16,6 +16,7 @@ namespace WaterRefillingStation.Forms
         public SuppliesForm()
         {
             InitializeComponent();
+            Theme.Apply(this);
         }
 
         private void SuppliesForm_Load(object sender, EventArgs e)

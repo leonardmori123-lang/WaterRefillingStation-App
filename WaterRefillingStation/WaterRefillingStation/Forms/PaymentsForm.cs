@@ -19,6 +19,7 @@ namespace WaterRefillingStation.Forms
         public PaymentsForm()
         {
             InitializeComponent();
+            Theme.Apply(this);
         }
 
         private void PaymentsForm_Load(object sender, EventArgs e)

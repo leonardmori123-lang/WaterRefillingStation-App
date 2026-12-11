@@ -30,6 +30,7 @@ namespace WaterRefillingStation.Forms
         public DeliveriesForm()
         {
             InitializeComponent();
+            Theme.Apply(this);
         }
 
         private void DeliveriesForm_Load(object sender, EventArgs e)

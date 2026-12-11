@@ -24,13 +24,31 @@ namespace WaterRefillingStation.Security
 
         public static bool Verify(string password, string storedHash)
         {
-            string[] parts = storedHash.Split('.');
-            int iterations;
-            if (parts.Length != 3 || !int.TryParse(parts[0], out iterations))
+            if (string.IsNullOrEmpty(storedHash))
                 return false;
 
-            byte[] salt = Convert.FromBase64String(parts[1]);
-            byte[] expected = Convert.FromBase64String(parts[2]);
+            string[] parts = storedHash.Split('.');
+            int iterations;
+            if (parts.Length != 3 || !int.TryParse(parts[0], out iterations) || iterations <= 0)
+                return false;
+
+            // A damaged hash must mean "wrong password", never a crash, and never a match.
+            byte[] salt;
+            byte[] expected;
+            try
+            {
+                salt = Convert.FromBase64String(parts[1]);
+                expected = Convert.FromBase64String(parts[2]);
+            }
+            catch (FormatException)
+            {
+                return false;
+            }
+
+            // An empty hash would compare equal to an empty result, so reject it.
+            if (salt.Length == 0 || expected.Length == 0)
+                return false;
+
             byte[] actual = Derive(password, salt, iterations, expected.Length);
 
             return ConstantTimeEquals(actual, expected);
