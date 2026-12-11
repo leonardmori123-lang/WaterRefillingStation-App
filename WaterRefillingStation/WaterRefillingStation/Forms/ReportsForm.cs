@@ -24,6 +24,7 @@ namespace WaterRefillingStation.Forms
         public ReportsForm()
         {
             InitializeComponent();
+            Theme.Apply(this);
         }
 
         private void ReportsForm_Load(object sender, EventArgs e)

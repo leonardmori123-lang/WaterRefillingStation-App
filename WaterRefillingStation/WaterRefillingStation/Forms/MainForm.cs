@@ -10,6 +10,7 @@ namespace WaterRefillingStation.Forms
         public MainForm()
         {
             InitializeComponent();
+            Theme.Apply(this);
         }
 
         private void MainForm_Load(object sender, EventArgs e)

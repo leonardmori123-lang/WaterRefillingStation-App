@@ -1,7 +1,5 @@
 ﻿using System;
 using System.Drawing;
-using System.Globalization;
-using System.Linq;
 using System.Windows.Forms;
 using WaterRefillingStation.Database;
 
@@ -18,6 +16,7 @@ namespace WaterRefillingStation.Forms
         public SuppliesForm()
         {
             InitializeComponent();
+            Theme.Apply(this);
         }
 
         private void SuppliesForm_Load(object sender, EventArgs e)
@@ -88,14 +87,6 @@ namespace WaterRefillingStation.Forms
                 return false;
             }
 
-            string unit = txtUnit.Text.Trim();
-            if (unit.Length > 0 && IsOnlyNumbers(unit))
-            {
-                Warn("Unit should be a word, like pcs or box.");
-                txtUnit.Focus();
-                return false;
-            }
-
             object existingActive = Db.Scalar(
                 "SELECT IsActive FROM Supplies WHERE ItemName = @name COLLATE NOCASE AND SupplyID <> @id",
                 ("@name", txtItemName.Text.Trim()), ("@id", selectedSupplyId));
@@ -110,12 +101,6 @@ namespace WaterRefillingStation.Forms
             }
 
             return true;
-        }
-
-        private static bool IsOnlyNumbers(string value)
-        {
-            return value.All(c => char.IsDigit(c) || char.IsWhiteSpace(c)) ||
-                decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out _);
         }
 
         private static void Warn(string message)
