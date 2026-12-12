@@ -17,6 +17,11 @@
 
         private void InitializeComponent()
         {
+            this.lblPage = new System.Windows.Forms.Label();
+            this.btnNext = new System.Windows.Forms.Button();
+            this.btnPrev = new System.Windows.Forms.Button();
+            this.cboPeriod = new System.Windows.Forms.ComboBox();
+            this.lblPeriod = new System.Windows.Forms.Label();
             this.lblTitle = new System.Windows.Forms.Label();
             this.lblCustomer = new System.Windows.Forms.Label();
             this.cboCustomer = new System.Windows.Forms.ComboBox();
@@ -283,7 +288,7 @@
             this.lblSearch.Name = "lblSearch";
             this.lblSearch.Size = new System.Drawing.Size(82, 13);
             this.lblSearch.TabIndex = 21;
-            this.lblSearch.Text = "Search customer";
+            this.lblSearch.Text = "Search customer (name or ID)";
             // 
             // txtSearch
             // 
@@ -291,7 +296,7 @@
             | System.Windows.Forms.AnchorStyles.Right)));
             this.txtSearch.Location = new System.Drawing.Point(470, 85);
             this.txtSearch.Name = "txtSearch";
-            this.txtSearch.Size = new System.Drawing.Size(530, 20);
+            this.txtSearch.Size = new System.Drawing.Size(340, 20);
             this.txtSearch.TabIndex = 22;
             this.txtSearch.TextChanged += new System.EventHandler(this.FilterChanged);
             // 
@@ -310,7 +315,7 @@
             this.dgvDeliveries.ReadOnly = true;
             this.dgvDeliveries.RowHeadersVisible = false;
             this.dgvDeliveries.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            this.dgvDeliveries.Size = new System.Drawing.Size(670, 270);
+            this.dgvDeliveries.Size = new System.Drawing.Size(670, 240);
             this.dgvDeliveries.TabIndex = 23;
             this.dgvDeliveries.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvDeliveries_CellClick);
             // 
@@ -425,11 +430,69 @@
             this.dgvDeliveryItems.Size = new System.Drawing.Size(640, 136);
             this.dgvDeliveryItems.TabIndex = 6;
             // 
+            // lblPeriod
+            // 
+            this.lblPeriod.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.lblPeriod.AutoSize = true;
+            this.lblPeriod.Location = new System.Drawing.Point(825, 65);
+            this.lblPeriod.Name = "lblPeriod";
+            this.lblPeriod.Size = new System.Drawing.Size(37, 13);
+            this.lblPeriod.Text = "Period";
+            this.lblPeriod.TabIndex = 40;
+            // 
+            // cboPeriod
+            // 
+            this.cboPeriod.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.cboPeriod.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboPeriod.FormattingEnabled = true;
+            this.cboPeriod.Location = new System.Drawing.Point(825, 85);
+            this.cboPeriod.Name = "cboPeriod";
+            this.cboPeriod.Size = new System.Drawing.Size(175, 21);
+            this.cboPeriod.SelectedIndexChanged += new System.EventHandler(this.FilterChanged);
+            this.cboPeriod.TabIndex = 41;
+            // 
+            // btnPrev
+            // 
+            this.btnPrev.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
+            this.btnPrev.Location = new System.Drawing.Point(330, 366);
+            this.btnPrev.Name = "btnPrev";
+            this.btnPrev.Size = new System.Drawing.Size(90, 26);
+            this.btnPrev.Text = "< Previous";
+            this.btnPrev.UseVisualStyleBackColor = true;
+            this.btnPrev.Click += new System.EventHandler(this.btnPrev_Click);
+            this.btnPrev.TabIndex = 42;
+            // 
+            // btnNext
+            // 
+            this.btnNext.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
+            this.btnNext.Location = new System.Drawing.Point(426, 366);
+            this.btnNext.Name = "btnNext";
+            this.btnNext.Size = new System.Drawing.Size(90, 26);
+            this.btnNext.Text = "Next >";
+            this.btnNext.UseVisualStyleBackColor = true;
+            this.btnNext.Click += new System.EventHandler(this.btnNext_Click);
+            this.btnNext.TabIndex = 43;
+            // 
+            // lblPage
+            // 
+            this.lblPage.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
+            this.lblPage.AutoSize = true;
+            this.lblPage.Location = new System.Drawing.Point(530, 372);
+            this.lblPage.Name = "lblPage";
+            this.lblPage.Size = new System.Drawing.Size(60, 13);
+            this.lblPage.Text = "No records";
+            this.lblPage.TabIndex = 44;
+            // 
             // DeliveriesForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1020, 640);
+            this.Controls.Add(this.lblPage);
+            this.Controls.Add(this.btnNext);
+            this.Controls.Add(this.btnPrev);
+            this.Controls.Add(this.cboPeriod);
+            this.Controls.Add(this.lblPeriod);
             this.Controls.Add(this.grpItems);
             this.Controls.Add(this.dgvDeliveries);
             this.Controls.Add(this.txtSearch);
@@ -507,5 +570,10 @@
         private System.Windows.Forms.Button btnAddItem;
         private System.Windows.Forms.Button btnRemoveItem;
         private System.Windows.Forms.DataGridView dgvDeliveryItems;
+        private System.Windows.Forms.Label lblPeriod;
+        private System.Windows.Forms.ComboBox cboPeriod;
+        private System.Windows.Forms.Button btnPrev;
+        private System.Windows.Forms.Button btnNext;
+        private System.Windows.Forms.Label lblPage;
     }
 }

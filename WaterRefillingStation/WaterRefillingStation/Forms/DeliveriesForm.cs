@@ -24,6 +24,9 @@ namespace WaterRefillingStation.Forms
         private int selectedDeliveryId = 0;
         private bool isLoading = true;
 
+        // Long lists are shown one page at a time.
+        private readonly PagingState paging = new PagingState();
+
         private readonly List<DeliveryItemLine> currentItems = new List<DeliveryItemLine>();
         private readonly Dictionary<int, int> savedItemQuantities = new Dictionary<int, int>();
 
@@ -38,6 +41,8 @@ namespace WaterRefillingStation.Forms
             LoadCustomers();
             LoadSupplyChoices();
             cboFilter.SelectedIndex = 0;
+            cboPeriod.Items.AddRange(DatePeriod.Choices);
+            cboPeriod.SelectedIndex = 0;
             isLoading = false;
 
             LoadDeliveries();
@@ -70,10 +75,25 @@ namespace WaterRefillingStation.Forms
             cboSupplyItem.SelectedIndex = -1;
         }
 
+        // Shows one page of deliveries (newest first). The search box matches the customer's name or ID.
+        // The status and period drop-downs narrow the list further.
         private void LoadDeliveries()
         {
             string like = "%" + txtSearch.Text.Trim() + "%";
             string status = Convert.ToString(cboFilter.SelectedItem);
+            string from;
+            string to;
+            DatePeriod.GetRange(Convert.ToString(cboPeriod.SelectedItem), out from, out to);
+
+            const string filter =
+                "FROM vw_DeliveryBalance b " +
+                "WHERE (b.CustomerName LIKE @s OR b.CustomerCode LIKE @s) AND (@status = 'All' OR b.Status = @status) " +
+                "AND (@from = '' OR b.DeliveryDate >= @from) AND (@to = '' OR b.DeliveryDate <= @to) ";
+
+            paging.TotalRows = Convert.ToInt32(Db.Scalar(
+                "SELECT COUNT(*) " + filter,
+                ("@s", like), ("@status", status), ("@from", from), ("@to", to)));
+            paging.Clamp();
 
             dgvDeliveries.DataSource = Db.Query(
                 "SELECT b.DeliveryID, b.CustomerID, b.CustomerName, b.DeliveryDate, b.GallonsRefilled, " +
@@ -82,10 +102,14 @@ namespace WaterRefillingStation.Forms
                 " FROM DeliveryItems di JOIN Supplies s ON s.SupplyID = di.SupplyID " +
                 " WHERE di.DeliveryID = b.DeliveryID) AS Items, " +
                 "b.TotalAmount, b.Status, b.PaymentStatus " +
-                "FROM vw_DeliveryBalance b " +
-                "WHERE b.CustomerName LIKE @s AND (@status = 'All' OR b.Status = @status) " +
-                "ORDER BY b.DeliveryDate DESC, b.DeliveryID DESC",
-                ("@s", like), ("@status", status));
+                filter +
+                "ORDER BY b.DeliveryDate DESC, b.DeliveryID DESC LIMIT @take OFFSET @skip",
+                ("@s", like), ("@status", status), ("@from", from), ("@to", to),
+                ("@take", PagingState.PageSize), ("@skip", paging.Skip));
+
+            lblPage.Text = paging.Describe();
+            btnPrev.Enabled = paging.HasPrevious;
+            btnNext.Enabled = paging.HasNext;
 
             if (!dgvDeliveries.Columns.Contains("DeliveryID")) return;
 
@@ -370,6 +394,7 @@ namespace WaterRefillingStation.Forms
                 return;
             }
 
+            paging.PageIndex = 0;   // a new delivery is the newest, so show the first page
             LoadDeliveries();
             LoadSupplyChoices();
             ResetForm();
@@ -489,9 +514,30 @@ namespace WaterRefillingStation.Forms
             UpdateTotal();
         }
 
+        // Search text, status, or period changed: go back to the first page of the new results.
         private void FilterChanged(object sender, EventArgs e)
         {
             if (isLoading) return;
+
+            paging.PageIndex = 0;
+            LoadDeliveries();
+            ResetForm();
+        }
+
+        private void btnPrev_Click(object sender, EventArgs e)
+        {
+            if (!paging.HasPrevious) return;
+
+            paging.PageIndex--;
+            LoadDeliveries();
+            ResetForm();
+        }
+
+        private void btnNext_Click(object sender, EventArgs e)
+        {
+            if (!paging.HasNext) return;
+
+            paging.PageIndex++;
             LoadDeliveries();
             ResetForm();
         }

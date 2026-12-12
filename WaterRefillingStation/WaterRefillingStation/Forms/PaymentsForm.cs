@@ -16,6 +16,13 @@ namespace WaterRefillingStation.Forms
 
         private bool suppressEvents = true;
 
+        // Long lists are shown one page at a time.
+        private readonly PagingState paging = new PagingState();
+
+        private const string NewPaymentHint =
+            "Pick a customer and delivery. Amount Due is what is still unpaid. " +
+            "Type the amount paid now.";
+
         public PaymentsForm()
         {
             InitializeComponent();
@@ -25,6 +32,11 @@ namespace WaterRefillingStation.Forms
         private void PaymentsForm_Load(object sender, EventArgs e)
         {
             LoadCustomers();
+
+            // suppressEvents is still true here, so choosing the first period does not reload the list yet.
+            cboPeriod.Items.AddRange(DatePeriod.Choices);
+            cboPeriod.SelectedIndex = 0;
+
             LoadPayments();
             ResetForm();
 
@@ -45,26 +57,46 @@ namespace WaterRefillingStation.Forms
             cboCustomer.SelectedIndex = -1;
         }
 
+        // Shows one page of payments (newest first). The search box matches the customer's name or ID,
+        // the delivery date, or the payment date. The period drop-down limits the payment date.
         private void LoadPayments()
         {
             string like = "%" + txtSearch.Text.Trim() + "%";
+            string from;
+            string to;
+            DatePeriod.GetRange(Convert.ToString(cboPeriod.SelectedItem), out from, out to);
 
-            dgvPayments.DataSource = Db.Query(
-                "SELECT p.PaymentID, p.DeliveryID, b.CustomerID, b.CustomerName, b.DeliveryDate, " +
-                "b.TotalAmount, p.AmountPaid, p.PaymentDate, b.Balance, b.PaymentStatus, " +
-                "u.FullName AS ReceivedBy " +
+            const string filter =
                 "FROM Payments p " +
                 "JOIN vw_DeliveryBalance b ON b.DeliveryID = p.DeliveryID " +
                 "LEFT JOIN Users u ON u.UserID = p.ReceivedBy " +
-                "WHERE b.CustomerName LIKE @s OR b.DeliveryDate LIKE @s OR p.PaymentDate LIKE @s " +
-                "ORDER BY p.PaymentDate DESC, p.PaymentID DESC",
-                ("@s", like));
+                "WHERE (b.CustomerName LIKE @s OR b.CustomerCode LIKE @s OR b.DeliveryDate LIKE @s OR p.PaymentDate LIKE @s) " +
+                "AND (@from = '' OR p.PaymentDate >= @from) AND (@to = '' OR p.PaymentDate <= @to) ";
+
+            paging.TotalRows = Convert.ToInt32(Db.Scalar(
+                "SELECT COUNT(*) " + filter,
+                ("@s", like), ("@from", from), ("@to", to)));
+            paging.Clamp();
+
+            dgvPayments.DataSource = Db.Query(
+                "SELECT p.PaymentID, p.DeliveryID, b.CustomerID, " +
+                "'PR-' || printf('%06d', p.PaymentID) AS ReceiptNo, " +
+                "b.CustomerName, b.DeliveryDate, " +
+                "b.TotalAmount, p.AmountPaid, p.PaymentDate, b.Balance, b.PaymentStatus, " +
+                "u.FullName AS ReceivedBy " +
+                filter +
+                "ORDER BY p.PaymentDate DESC, p.PaymentID DESC LIMIT @take OFFSET @skip",
+                ("@s", like), ("@from", from), ("@to", to),
+                ("@take", PagingState.PageSize), ("@skip", paging.Skip));
+
+            UpdatePager();
 
             if (!dgvPayments.Columns.Contains("PaymentID")) return;
 
             dgvPayments.Columns["PaymentID"].Visible = false;
             dgvPayments.Columns["DeliveryID"].Visible = false;
             dgvPayments.Columns["CustomerID"].Visible = false;
+            dgvPayments.Columns["ReceiptNo"].HeaderText = "Receipt No.";
             dgvPayments.Columns["CustomerName"].HeaderText = "Customer";
             dgvPayments.Columns["DeliveryDate"].HeaderText = "Delivery Date";
             dgvPayments.Columns["TotalAmount"].HeaderText = "Delivery Total";
@@ -75,6 +107,13 @@ namespace WaterRefillingStation.Forms
             dgvPayments.Columns["Balance"].DefaultCellStyle.Format = "N2";
             dgvPayments.Columns["PaymentStatus"].HeaderText = "Status";
             dgvPayments.Columns["ReceivedBy"].HeaderText = "Received By";
+        }
+
+        private void UpdatePager()
+        {
+            lblPage.Text = paging.Describe();
+            btnPrev.Enabled = paging.HasPrevious;
+            btnNext.Enabled = paging.HasNext;
         }
 
         // Lists the customer's unpaid deliveries, oldest first.
@@ -113,6 +152,7 @@ namespace WaterRefillingStation.Forms
             cboDelivery.DataSource = null;
             dtpPaymentDate.Value = DateTime.Today;
             SetAmount(0m, 0m);
+            lblHint.Text = NewPaymentHint;
             dgvPayments.ClearSelection();
 
             suppressEvents = false;
@@ -126,6 +166,7 @@ namespace WaterRefillingStation.Forms
             btnSave.Enabled = !editing;
             btnUpdate.Enabled = editing;
             btnDelete.Enabled = editing;
+            btnReceipt.Enabled = editing;
             cboCustomer.Enabled = !editing;
             cboDelivery.Enabled = !editing;
         }
@@ -152,7 +193,18 @@ namespace WaterRefillingStation.Forms
             return Math.Max(payable, 0m);
         }
 
-        // For a new payment, the amount defaults to the full balance of the selected delivery.
+        // What is still unpaid on a delivery, after every payment saved so far.
+        private decimal GetBalance(long deliveryId)
+        {
+            object balance = Db.Scalar(
+                "SELECT Balance FROM vw_DeliveryBalance WHERE DeliveryID = @id",
+                ("@id", deliveryId));
+
+            return balance == null ? 0m : Math.Max(Math.Round(Convert.ToDecimal(balance), 2), 0m);
+        }
+
+        // For a new payment, Amount Due shows what is still unpaid and Amount Paid starts at 0,
+        // so the staff types only what the customer pays now.
         private void ShowNewPaymentAmount()
         {
             if (cboDelivery.SelectedIndex < 0 || cboDelivery.SelectedValue == null)
@@ -161,8 +213,48 @@ namespace WaterRefillingStation.Forms
                 return;
             }
 
-            decimal payable = GetPayable(Convert.ToInt64(cboDelivery.SelectedValue));
-            SetAmount(payable, payable);
+            SetAmount(GetBalance(Convert.ToInt64(cboDelivery.SelectedValue)), 0m);
+        }
+
+        // After a payment is saved: stay on the same customer, take the payment off the balance, put
+        // Amount Paid back to 0, and drop the delivery from the list if it is now fully paid.
+        private void ShowStateAfterPayment(long customerId, long deliveryId)
+        {
+            suppressEvents = true;
+            selectedPaymentId = 0;
+            editingDeliveryId = 0;
+            editingAmount = 0m;
+            dtpPaymentDate.Value = DateTime.Today;
+            dgvPayments.ClearSelection();
+            suppressEvents = false;
+            SetEditMode(false);
+
+            LoadDeliveryChoices(customerId, 0);
+
+            if (cboDelivery.Items.Count == 0)
+            {
+                SetAmount(0m, 0m);
+                lblHint.Text = "This customer has no more unpaid deliveries.";
+                return;
+            }
+
+            suppressEvents = true;
+            cboDelivery.SelectedValue = deliveryId;
+            if (cboDelivery.SelectedIndex < 0) cboDelivery.SelectedIndex = 0;
+            suppressEvents = false;
+
+            ShowNewPaymentAmount();
+            lblHint.Text = NewPaymentHint;
+        }
+
+        private void AskForReceipt(long paymentId)
+        {
+            DialogResult answer = MessageBox.Show(
+                "Payment saved.\n\nPrint the receipt now?", "Payments",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1);
+
+            if (answer == DialogResult.Yes)
+                ReceiptPrinter.Show(this, paymentId);
         }
 
         private bool ValidateInput()
@@ -189,7 +281,10 @@ namespace WaterRefillingStation.Forms
             decimal payable = GetPayable(Convert.ToInt64(cboDelivery.SelectedValue));
             if (nudAmountPaid.Value > payable)
             {
-                Warn("The payment cannot be more than the balance (" + payable.ToString("N2") + ").");
+                Warn(selectedPaymentId > 0
+                    ? "This payment cannot be more than " + payable.ToString("N2") +
+                      " (the balance plus this payment)."
+                    : "The payment cannot be more than the balance (" + payable.ToString("N2") + ").");
                 nudAmountPaid.Focus();
                 return false;
             }
@@ -216,17 +311,26 @@ namespace WaterRefillingStation.Forms
         {
             if (!ValidateInput()) return;
 
-            Db.Execute(
+            long customerId = Convert.ToInt64(cboCustomer.SelectedValue);
+            long deliveryId = Convert.ToInt64(cboDelivery.SelectedValue);
+
+            long paymentId = Db.Insert(
                 "INSERT INTO Payments (DeliveryID, AmountPaid, PaymentDate, ReceivedBy) " +
                 "VALUES (@delivery, @amount, @date, @user)",
-                ("@delivery", Convert.ToInt64(cboDelivery.SelectedValue)),
+                ("@delivery", deliveryId),
                 ("@amount", (double)nudAmountPaid.Value),
                 ("@date", ToDbDate(dtpPaymentDate.Value)),
                 ("@user", CurrentUserId()));
 
             LoadPayments();
-            ResetForm();
-            cboCustomer.Focus();
+            ShowStateAfterPayment(customerId, deliveryId);
+            AskForReceipt(paymentId);
+        }
+
+        private void btnReceipt_Click(object sender, EventArgs e)
+        {
+            if (selectedPaymentId == 0) return;
+            ReceiptPrinter.Show(this, selectedPaymentId);
         }
 
         private void btnUpdate_Click(object sender, EventArgs e)
@@ -264,8 +368,30 @@ namespace WaterRefillingStation.Forms
             cboCustomer.Focus();
         }
 
-        private void txtSearch_TextChanged(object sender, EventArgs e)
+        // Search text or period changed: go back to the first page of the new results.
+        private void FilterChanged(object sender, EventArgs e)
         {
+            if (suppressEvents) return;
+
+            paging.PageIndex = 0;
+            LoadPayments();
+            ResetForm();
+        }
+
+        private void btnPrev_Click(object sender, EventArgs e)
+        {
+            if (!paging.HasPrevious) return;
+
+            paging.PageIndex--;
+            LoadPayments();
+            ResetForm();
+        }
+
+        private void btnNext_Click(object sender, EventArgs e)
+        {
+            if (!paging.HasNext) return;
+
+            paging.PageIndex++;
             LoadPayments();
             ResetForm();
         }
@@ -310,7 +436,12 @@ namespace WaterRefillingStation.Forms
 
             dtpPaymentDate.Value = DateTime.ParseExact(
                 Convert.ToString(row.Cells["PaymentDate"].Value), "yyyy-MM-dd", CultureInfo.InvariantCulture);
-            SetAmount(GetPayable(editingDeliveryId), editingAmount);
+            // Amount Due shows what is unpaid now. This payment is already part of what was paid, so it can
+            // be changed to anything up to (balance + this payment).
+            SetAmount(GetBalance(editingDeliveryId), editingAmount);
+            lblHint.Text = "Editing receipt " + Convert.ToString(row.Cells["ReceiptNo"].Value) + ". " +
+                           "Change the amount (up to " + GetPayable(editingDeliveryId).ToString("N2") +
+                           ") or the date, then click Update. Delete removes a wrong payment.";
             SetEditMode(true);
         }
     }

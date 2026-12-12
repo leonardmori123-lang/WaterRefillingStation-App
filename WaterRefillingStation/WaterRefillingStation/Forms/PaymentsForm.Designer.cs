@@ -17,6 +17,12 @@
 
         private void InitializeComponent()
         {
+            this.lblPage = new System.Windows.Forms.Label();
+            this.btnNext = new System.Windows.Forms.Button();
+            this.btnPrev = new System.Windows.Forms.Button();
+            this.cboPeriod = new System.Windows.Forms.ComboBox();
+            this.lblPeriod = new System.Windows.Forms.Label();
+            this.btnReceipt = new System.Windows.Forms.Button();
             this.lblTitle = new System.Windows.Forms.Label();
             this.lblCustomer = new System.Windows.Forms.Label();
             this.cboCustomer = new System.Windows.Forms.ComboBox();
@@ -190,12 +196,12 @@
             // 
             this.lblHint.AutoSize = true;
             this.lblHint.ForeColor = System.Drawing.SystemColors.GrayText;
-            this.lblHint.Location = new System.Drawing.Point(20, 445);
+            this.lblHint.Location = new System.Drawing.Point(20, 485);
             this.lblHint.MaximumSize = new System.Drawing.Size(270, 0);
             this.lblHint.Name = "lblHint";
             this.lblHint.Size = new System.Drawing.Size(270, 26);
             this.lblHint.TabIndex = 15;
-            this.lblHint.Text = "Pick a customer and delivery. The amount defaults to the full balance. Enter less for a partial payment.";
+            this.lblHint.Text = "Pick a customer and delivery. Amount Due is what is still unpaid. Type the amount paid now.";
             // 
             // lblSearch
             // 
@@ -212,9 +218,9 @@
             | System.Windows.Forms.AnchorStyles.Right)));
             this.txtSearch.Location = new System.Drawing.Point(330, 85);
             this.txtSearch.Name = "txtSearch";
-            this.txtSearch.Size = new System.Drawing.Size(650, 20);
+            this.txtSearch.Size = new System.Drawing.Size(440, 20);
             this.txtSearch.TabIndex = 17;
-            this.txtSearch.TextChanged += new System.EventHandler(this.txtSearch_TextChanged);
+            this.txtSearch.TextChanged += new System.EventHandler(this.FilterChanged);
             // 
             // dgvPayments
             // 
@@ -231,15 +237,84 @@
             this.dgvPayments.ReadOnly = true;
             this.dgvPayments.RowHeadersVisible = false;
             this.dgvPayments.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            this.dgvPayments.Size = new System.Drawing.Size(650, 460);
+            this.dgvPayments.Size = new System.Drawing.Size(650, 420);
             this.dgvPayments.TabIndex = 18;
             this.dgvPayments.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvPayments_CellClick);
+            // 
+            // btnReceipt
+            // 
+            this.btnReceipt.Location = new System.Drawing.Point(20, 439);
+            this.btnReceipt.Name = "btnReceipt";
+            this.btnReceipt.Size = new System.Drawing.Size(290, 32);
+            this.btnReceipt.Text = "Print Receipt";
+            this.btnReceipt.UseVisualStyleBackColor = true;
+            this.btnReceipt.Click += new System.EventHandler(this.btnReceipt_Click);
+            this.btnReceipt.TabIndex = 20;
+            // 
+            // lblPeriod
+            // 
+            this.lblPeriod.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.lblPeriod.AutoSize = true;
+            this.lblPeriod.Location = new System.Drawing.Point(785, 65);
+            this.lblPeriod.Name = "lblPeriod";
+            this.lblPeriod.Size = new System.Drawing.Size(37, 13);
+            this.lblPeriod.Text = "Period";
+            this.lblPeriod.TabIndex = 21;
+            // 
+            // cboPeriod
+            // 
+            this.cboPeriod.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.cboPeriod.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboPeriod.FormattingEnabled = true;
+            this.cboPeriod.Location = new System.Drawing.Point(785, 85);
+            this.cboPeriod.Name = "cboPeriod";
+            this.cboPeriod.Size = new System.Drawing.Size(195, 21);
+            this.cboPeriod.SelectedIndexChanged += new System.EventHandler(this.FilterChanged);
+            this.cboPeriod.TabIndex = 22;
+            // 
+            // btnPrev
+            // 
+            this.btnPrev.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
+            this.btnPrev.Location = new System.Drawing.Point(330, 548);
+            this.btnPrev.Name = "btnPrev";
+            this.btnPrev.Size = new System.Drawing.Size(90, 26);
+            this.btnPrev.Text = "< Previous";
+            this.btnPrev.UseVisualStyleBackColor = true;
+            this.btnPrev.Click += new System.EventHandler(this.btnPrev_Click);
+            this.btnPrev.TabIndex = 23;
+            // 
+            // btnNext
+            // 
+            this.btnNext.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
+            this.btnNext.Location = new System.Drawing.Point(426, 548);
+            this.btnNext.Name = "btnNext";
+            this.btnNext.Size = new System.Drawing.Size(90, 26);
+            this.btnNext.Text = "Next >";
+            this.btnNext.UseVisualStyleBackColor = true;
+            this.btnNext.Click += new System.EventHandler(this.btnNext_Click);
+            this.btnNext.TabIndex = 24;
+            // 
+            // lblPage
+            // 
+            this.lblPage.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
+            this.lblPage.AutoSize = true;
+            this.lblPage.Location = new System.Drawing.Point(530, 554);
+            this.lblPage.Name = "lblPage";
+            this.lblPage.Size = new System.Drawing.Size(60, 13);
+            this.lblPage.Text = "No records";
+            this.lblPage.TabIndex = 25;
             // 
             // PaymentsForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1000, 600);
+            this.Controls.Add(this.lblPage);
+            this.Controls.Add(this.btnNext);
+            this.Controls.Add(this.btnPrev);
+            this.Controls.Add(this.cboPeriod);
+            this.Controls.Add(this.lblPeriod);
+            this.Controls.Add(this.btnReceipt);
             this.Controls.Add(this.dgvPayments);
             this.Controls.Add(this.txtSearch);
             this.Controls.Add(this.lblSearch);
@@ -292,5 +367,11 @@
         private System.Windows.Forms.Label lblSearch;
         private System.Windows.Forms.TextBox txtSearch;
         private System.Windows.Forms.DataGridView dgvPayments;
+        private System.Windows.Forms.Button btnReceipt;
+        private System.Windows.Forms.Label lblPeriod;
+        private System.Windows.Forms.ComboBox cboPeriod;
+        private System.Windows.Forms.Button btnPrev;
+        private System.Windows.Forms.Button btnNext;
+        private System.Windows.Forms.Label lblPage;
     }
 }

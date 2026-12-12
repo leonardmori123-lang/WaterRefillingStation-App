@@ -15,13 +15,16 @@ CREATE TABLE IF NOT EXISTS Users (
 );
 
 -- Set IsActive = 0 instead of deleting a customer who has deliveries.
+-- Code is the customer's ID (C-0001, C-0002, ...). It is set automatically by trg_customers_code.
+-- A customer who does not want to give a name is stored with FullName = Code (anonymous).
 CREATE TABLE IF NOT EXISTS Customers (
     CustomerID    INTEGER PRIMARY KEY AUTOINCREMENT,
     FullName      TEXT    NOT NULL,
     Address       TEXT    NOT NULL,
     Contact       TEXT,
     IsActive      INTEGER NOT NULL DEFAULT 1 CHECK (IsActive IN (0, 1)),
-    CreatedAt     TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+    CreatedAt     TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    Code          TEXT
 );
 
 -- Status flow: Pending -> Delivered.
@@ -83,12 +86,33 @@ CREATE INDEX IF NOT EXISTS idx_deliveries_date     ON Deliveries (DeliveryDate);
 CREATE INDEX IF NOT EXISTS idx_deliveries_status   ON Deliveries (Status);
 CREATE INDEX IF NOT EXISTS idx_payments_delivery   ON Payments (DeliveryID);
 CREATE INDEX IF NOT EXISTS idx_deliveryitems_supply ON DeliveryItems (SupplyID);
+CREATE INDEX IF NOT EXISTS idx_payments_date       ON Payments (PaymentDate);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_code ON Customers (Code);
+
+-- Gives every new customer an ID. If no name was entered (empty FullName), the customer is anonymous
+-- and the ID is also used as the display name everywhere in the app.
+CREATE TRIGGER IF NOT EXISTS trg_customers_code
+AFTER INSERT ON Customers
+WHEN NEW.Code IS NULL
+BEGIN
+    UPDATE Customers
+    SET Code     = 'C-' || printf('%04d', NEW.CustomerID),
+        FullName = CASE WHEN trim(NEW.FullName) = ''
+                        THEN 'C-' || printf('%04d', NEW.CustomerID)
+                        ELSE NEW.FullName END
+    WHERE CustomerID = NEW.CustomerID;
+END;
+
+-- Views are dropped and recreated on every start so older databases always get the latest definition.
+DROP VIEW IF EXISTS vw_CustomerBalance;
+DROP VIEW IF EXISTS vw_DeliveryBalance;
 
 -- One row per delivery with amount paid, balance, and Paid/Unpaid.
-CREATE VIEW IF NOT EXISTS vw_DeliveryBalance AS
+CREATE VIEW vw_DeliveryBalance AS
 SELECT
     d.DeliveryID,
     d.CustomerID,
+    c.Code                                                AS CustomerCode,
     c.FullName                                            AS CustomerName,
     d.DeliveryDate,
     d.GallonsRefilled,
@@ -111,9 +135,10 @@ LEFT JOIN (
 ) p ON p.DeliveryID = d.DeliveryID;
 
 -- One row per customer with totals and unpaid balance.
-CREATE VIEW IF NOT EXISTS vw_CustomerBalance AS
+CREATE VIEW vw_CustomerBalance AS
 SELECT
     c.CustomerID,
+    c.Code,
     c.FullName,
     c.Contact,
     COUNT(b.DeliveryID)                         AS TotalDeliveries,
@@ -123,7 +148,7 @@ SELECT
     ROUND(IFNULL(SUM(b.Balance), 0), 2)         AS TotalBalance
 FROM Customers c
 LEFT JOIN vw_DeliveryBalance b ON b.CustomerID = c.CustomerID
-GROUP BY c.CustomerID, c.FullName, c.Contact;
+GROUP BY c.CustomerID, c.Code, c.FullName, c.Contact;
 
 -- Active supplies at or below their minimum level (low-stock warning).
 DROP VIEW IF EXISTS vw_LowStock;
@@ -132,4 +157,4 @@ SELECT SupplyID, ItemName, Unit, CurrentStock, MinimumStock
 FROM Supplies
 WHERE CurrentStock <= MinimumStock AND IsActive = 1;
 
-PRAGMA user_version = 1;
+PRAGMA user_version = 2;

@@ -66,6 +66,8 @@
       <DependentUpon>DeliveriesForm.cs</DependentUpon>
     </Compile>
     <Compile Include="Forms\FormNavigator.cs" />
+    <Compile Include="Forms\ListPaging.cs" />
+    <Compile Include="Forms\ReceiptPrinter.cs" />
     <Compile Include="Forms\LoginForm.cs">
       <SubType>Form</SubType>
     </Compile>

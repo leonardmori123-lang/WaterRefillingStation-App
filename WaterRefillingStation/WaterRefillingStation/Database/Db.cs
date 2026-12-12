@@ -54,6 +54,7 @@ namespace WaterRefillingStation.Database
         public static void Initialize()
         {
             UpgradeSuppliesIfNeeded();
+            UpgradeCustomersIfNeeded();
 
             using (SQLiteConnection conn = GetConnection())
             {
@@ -119,6 +120,59 @@ namespace WaterRefillingStation.Database
                         cmd.CommandText = "ALTER TABLE Supplies ADD COLUMN IsActive INTEGER NOT NULL DEFAULT 1 CHECK (IsActive IN (0, 1))";
                         cmd.ExecuteNonQuery();
                     }
+                }
+
+                tx.Commit();
+            }
+        }
+
+        // Older databases have no customer ID (Customers.Code). Add the column and give every existing
+        // customer an ID such as C-0001. Names are left as they are. The schema script then adds the
+        // unique index and the trigger that numbers new customers.
+        private static void UpgradeCustomersIfNeeded()
+        {
+            if (!File.Exists(DbPath)) return;
+
+            bool hasTable = false;
+            bool hasCode = false;
+
+            using (SQLiteConnection conn = GetConnection())
+            using (SQLiteCommand cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "PRAGMA table_info(Customers)";
+                using (SQLiteDataReader reader = cmd.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        hasTable = true;
+                        if (string.Equals(Convert.ToString(reader["name"]), "Code", StringComparison.OrdinalIgnoreCase))
+                            hasCode = true;
+                    }
+                }
+            }
+
+            if (!hasTable || hasCode) return;
+
+            string backupPath = DbPath + ".before-customer-id.bak";
+            if (!File.Exists(backupPath))
+                File.Copy(DbPath, backupPath, false);
+
+            using (SQLiteConnection conn = GetConnection())
+            using (SQLiteTransaction tx = conn.BeginTransaction())
+            {
+                using (SQLiteCommand cmd = conn.CreateCommand())
+                {
+                    cmd.Transaction = tx;
+                    cmd.CommandText = "ALTER TABLE Customers ADD COLUMN Code TEXT";
+                    cmd.ExecuteNonQuery();
+                }
+
+                using (SQLiteCommand cmd = conn.CreateCommand())
+                {
+                    cmd.Transaction = tx;
+                    cmd.CommandText =
+                        "UPDATE Customers SET Code = 'C-' || printf('%04d', CustomerID) WHERE Code IS NULL";
+                    cmd.ExecuteNonQuery();
                 }
 
                 tx.Commit();

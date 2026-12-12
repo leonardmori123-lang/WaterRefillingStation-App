@@ -17,6 +17,7 @@
 
         private void InitializeComponent()
         {
+            this.lblHint = new System.Windows.Forms.Label();
             this.lblTitle = new System.Windows.Forms.Label();
             this.lblFullName = new System.Windows.Forms.Label();
             this.txtFullName = new System.Windows.Forms.TextBox();
@@ -51,7 +52,7 @@
             this.lblFullName.Name = "lblFullName";
             this.lblFullName.Size = new System.Drawing.Size(61, 13);
             this.lblFullName.TabIndex = 1;
-            this.lblFullName.Text = "Full Name *";
+            this.lblFullName.Text = "Name (optional)";
             // 
             // txtFullName
             // 
@@ -171,11 +172,22 @@
             this.dgvCustomers.TabIndex = 13;
             this.dgvCustomers.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvCustomers_CellClick);
             // 
+            // lblHint
+            // 
+            this.lblHint.AutoSize = true;
+            this.lblHint.ForeColor = System.Drawing.SystemColors.GrayText;
+            this.lblHint.Location = new System.Drawing.Point(20, 378);
+            this.lblHint.MaximumSize = new System.Drawing.Size(270, 0);
+            this.lblHint.Name = "lblHint";
+            this.lblHint.Size = new System.Drawing.Size(270, 39);
+            this.lblHint.TabIndex = 14;
+            // 
             // CustomersForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(900, 520);
+            this.Controls.Add(this.lblHint);
             this.Controls.Add(this.dgvCustomers);
             this.Controls.Add(this.txtSearch);
             this.Controls.Add(this.lblSearch);
@@ -217,5 +229,6 @@
         private System.Windows.Forms.Label lblSearch;
         private System.Windows.Forms.TextBox txtSearch;
         private System.Windows.Forms.DataGridView dgvCustomers;
+        private System.Windows.Forms.Label lblHint;
     }
 }

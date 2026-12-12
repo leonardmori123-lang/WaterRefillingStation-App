@@ -3,7 +3,7 @@
 ; Put this file in the Installer folder at the root of the App repo.
 
 #define MyAppName "Water Refilling Station"
-#define MyAppVersion "1.1.0"
+#define MyAppVersion "1.2.0"
 #define MyAppExeName "WaterRefillingStation.exe"
 #define BuildDir "..\WaterRefillingStation\WaterRefillingStation\bin\Release"
 

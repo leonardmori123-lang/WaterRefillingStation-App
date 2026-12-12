@@ -9,6 +9,10 @@ namespace WaterRefillingStation.Forms
         // 0 = no customer selected (adding a new one)
         private int selectedCustomerId = 0;
 
+        private const string DefaultHint =
+            "Leave the name blank to keep the customer anonymous. Every customer gets an ID (like C-0007) " +
+            "that is used on deliveries, payments and receipts.";
+
         public CustomersForm()
         {
             InitializeComponent();
@@ -25,16 +29,20 @@ namespace WaterRefillingStation.Forms
         {
             string like = "%" + txtSearch.Text.Trim() + "%";
 
+            // An anonymous customer is stored with FullName = Code, so the Name column is shown empty for them.
             dgvCustomers.DataSource = Db.Query(
-                "SELECT CustomerID, FullName, Address, Contact FROM Customers " +
-                "WHERE IsActive = 1 AND (FullName LIKE @s OR Address LIKE @s OR Contact LIKE @s) " +
-                "ORDER BY FullName",
+                "SELECT c.CustomerID, c.Code, " +
+                "CASE WHEN c.FullName = c.Code THEN '' ELSE c.FullName END AS FullName, " +
+                "c.Address, c.Contact FROM Customers c " +
+                "WHERE c.IsActive = 1 AND (c.Code LIKE @s OR c.FullName LIKE @s OR c.Address LIKE @s OR c.Contact LIKE @s) " +
+                "ORDER BY CASE WHEN c.FullName = c.Code THEN 1 ELSE 0 END, c.FullName",
                 ("@s", like));
 
             if (dgvCustomers.Columns.Contains("CustomerID"))
             {
                 dgvCustomers.Columns["CustomerID"].Visible = false;
-                dgvCustomers.Columns["FullName"].HeaderText = "Full Name";
+                dgvCustomers.Columns["Code"].HeaderText = "Customer ID";
+                dgvCustomers.Columns["FullName"].HeaderText = "Name";
             }
         }
 
@@ -44,6 +52,7 @@ namespace WaterRefillingStation.Forms
             txtFullName.Clear();
             txtAddress.Clear();
             txtContact.Clear();
+            lblHint.Text = DefaultHint;
             dgvCustomers.ClearSelection();
             SetEditMode(false);
         }
@@ -58,12 +67,7 @@ namespace WaterRefillingStation.Forms
 
         private bool ValidateInput()
         {
-            if (txtFullName.Text.Trim().Length == 0)
-            {
-                Warn("Please enter the customer's full name.");
-                txtFullName.Focus();
-                return false;
-            }
+            // The name is optional: a customer without a name is anonymous and is known by the customer ID.
             if (txtAddress.Text.Trim().Length == 0)
             {
                 Warn("Please enter the customer's address.");
@@ -72,6 +76,9 @@ namespace WaterRefillingStation.Forms
             }
 
             // Same name and same contact number as another active customer is a duplicate.
+            // Anonymous customers (no name) are never duplicates of each other.
+            if (txtFullName.Text.Trim().Length == 0) return true;
+
             long duplicates = Convert.ToInt64(Db.Scalar(
                 "SELECT COUNT(*) FROM Customers WHERE IsActive = 1 AND CustomerID <> @id " +
                 "AND FullName = @name COLLATE NOCASE " +
@@ -110,14 +117,21 @@ namespace WaterRefillingStation.Forms
         {
             if (!ValidateInput()) return;
 
-            Db.Execute(
+            // The database gives the new customer an ID (see trg_customers_code). An empty name means anonymous.
+            long newId = Db.Insert(
                 "INSERT INTO Customers (FullName, Address, Contact) VALUES (@name, @address, @contact)",
                 ("@name", txtFullName.Text.Trim()),
                 ("@address", txtAddress.Text.Trim()),
                 ("@contact", NullIfEmpty(txtContact.Text)));
 
+            string code = Convert.ToString(Db.Scalar(
+                "SELECT Code FROM Customers WHERE CustomerID = @id", ("@id", newId)));
+
             LoadCustomers();
             ResetForm();
+
+            MessageBox.Show("Customer saved.\n\nCustomer ID: " + code,
+                "Customers", MessageBoxButtons.OK, MessageBoxIcon.Information);
             txtFullName.Focus();
         }
 
@@ -126,7 +140,8 @@ namespace WaterRefillingStation.Forms
             if (selectedCustomerId == 0 || !ValidateInput()) return;
 
             Db.Execute(
-                "UPDATE Customers SET FullName = @name, Address = @address, Contact = @contact " +
+                "UPDATE Customers SET FullName = CASE WHEN @name = '' THEN Code ELSE @name END, " +
+                "Address = @address, Contact = @contact " +
                 "WHERE CustomerID = @id",
                 ("@name", txtFullName.Text.Trim()),
                 ("@address", txtAddress.Text.Trim()),
@@ -201,6 +216,8 @@ namespace WaterRefillingStation.Forms
             txtFullName.Text = Convert.ToString(row.Cells["FullName"].Value);
             txtAddress.Text = Convert.ToString(row.Cells["Address"].Value);
             txtContact.Text = Convert.ToString(row.Cells["Contact"].Value);
+            lblHint.Text = "Customer ID: " + Convert.ToString(row.Cells["Code"].Value) +
+                           ". Clear the name and click Update to make this customer anonymous.";
             SetEditMode(true);
         }
     }
